@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#5a3e22" />
+<title>お経ジェネレータ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+P+One&family=Noto+Serif+JP:wght@900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:"Noto Serif JP",serif;color:#fef3c7;background:radial-gradient(800px 500px at 50% 30%,#7c2d12,#1a0500);touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100dvh;padding:14px;gap:10px;max-width:480px;margin:0 auto}
+.title{font-family:"Mochiy Pop P One",sans-serif;font-size:24px;color:#fbbf24;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:3px 3px 0 #7c2d12;text-align:center;margin:6px 0}
+.input-card{background:rgba(0,0,0,.5);border:2px solid #fbbf24;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.input-card label{font-size:11px;color:#fbbf24;font-weight:bold}
+.input-card textarea{background:rgba(255,255,255,.05);border:2px solid #fbbf24;color:#fef3c7;border-radius:8px;padding:10px;font-size:15px;font-family:inherit;width:100%;resize:none;min-height:80px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{flex:1;background:rgba(255,255,255,.1);border:2px solid #fbbf24;color:#fef3c7;padding:6px;font-size:11px;border-radius:8px;cursor:pointer;font-family:inherit}
+.opts button.on{background:#fbbf24;color:#000}
+.go{background:#fbbf24;color:#000;border:3px solid #000;padding:12px;font-family:"Mochiy Pop P One",sans-serif;font-size:14px;border-radius:12px;cursor:pointer;box-shadow:3px 3px 0 #000}
+.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.scripture{flex:1;background:rgba(0,0,0,.4);border:3px double #fbbf24;border-radius:14px;padding:18px;overflow-y:auto;font-family:"Noto Serif JP",serif;font-weight:900;font-size:18px;line-height:2;letter-spacing:.1em;color:#fef3c7;writing-mode:horizontal-tb;display:none}
+.scripture.show{display:block}
+.scripture .reading{font-size:11px;opacity:.7;font-weight:400;margin-top:14px;letter-spacing:.05em;line-height:1.7}
+.actions{display:flex;gap:8px;justify-content:center}
+.actions button{background:rgba(255,255,255,.1);color:#fef3c7;border:2px solid #fbbf24;padding:10px 16px;font-family:"Mochiy Pop P One",sans-serif;font-size:12px;border-radius:12px;cursor:pointer}
+.actions .play{background:#fbbf24;color:#000}
+.actions button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<div id="app">
+<h1 class="title">お経ジェネレータ 🙏</h1>
+<div class="input-card">
+  <label>お経にしたい文章（願い・愚痴・つぶやき）</label>
+  <textarea id="txt" placeholder="例: 仕事辛い 寝たい 給料上げて" maxlength="200"></textarea>
+  <label>お経の流派</label>
+  <div class="opts" id="modes">
+    <button data-m="zen" class="on">禅</button>
+    <button data-m="shingon">真言</button>
+    <button data-m="jodo">浄土</button>
+    <button data-m="boasted">大袈裟</button>
+  </div>
+  <button class="go" id="btn-go">📜 お経化</button>
+</div>
+<div class="scripture" id="result"></div>
+<div class="actions">
+  <button id="btn-play" class="play" disabled>🔊 唱える</button>
+  <button id="btn-stop" disabled>⏹ 止める</button>
+  <button id="btn-share" disabled>🔗 シェア</button>
+</div>
+</div>
+<script>
+(()=>{
+'use strict';
+const SHARE_URL='https://maxtakaharu34-cmd.github.io/okyo-jp/';
+const $=(id)=>document.getElementById(id);
+const PROLOGUE={
+zen:'観自在菩薩 行深般若波羅蜜多時 ',
+shingon:'のうまく さんまんだ ばさらだん せんだ まかろしゃだ ',
+jodo:'南無阿弥陀仏 南無阿弥陀仏 ',
+boasted:'天上天下唯我独尊 大宇宙大慈大悲 '
+};
+const EPILOGUE={
+zen:' 是大神咒 是大明咒 是無上咒 般若波羅蜜多',
+shingon:' そわたや うんたらた かんまん',
+jodo:' 南無阿弥陀仏',
+boasted:' 是真理也 是道也'
+};
+function toKyoStyle(text){
+  // Convert hiragana to "...kyo style" by adding space and emphatic suffixes
+  // This is a fun transform: each char gets bigger, and append 之 / 也 / 無 etc randomly
+  const decoratives=['也','之','心','想','願','力','道','理'];
+  const chars=text.replace(/[\s\n]+/g,'').split('');
+  return chars.map((c,i)=>{
+    const isDec=Math.random()<.15;
+    return c+(isDec?decoratives[i%decoratives.length]:'');
+  }).join('');
+}
+let mode='zen',lastText='',lastReading='';
+function gen(){
+  const t=$('txt').value.trim();if(!t)return;
+  const body=toKyoStyle(t);
+  const full=PROLOGUE[mode]+body+EPILOGUE[mode];
+  const r=$('result');while(r.firstChild)r.removeChild(r.firstChild);
+  r.appendChild(document.createTextNode(full));
+  const reading=document.createElement('div');reading.className='reading';
+  reading.textContent='【ふりがな・意訳】 '+t+' を '+(mode==='zen'?'禅':mode==='shingon'?'真言':mode==='jodo'?'浄土':'大袈裟')+'風に。';
+  r.appendChild(reading);
+  r.classList.add('show');
+  $('btn-play').disabled=false;$('btn-stop').disabled=false;$('btn-share').disabled=false;
+  lastText=full;lastReading=t;
+}
+function play(){
+  if(!lastText)return;
+  const u=new SpeechSynthesisUtterance(lastText);
+  u.lang='ja-JP';u.rate=.7;u.pitch=.6;u.volume=1;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function stop(){speechSynthesis.cancel()}
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));
+}));
+$('btn-go').addEventListener('click',gen);
+$('btn-play').addEventListener('click',play);
+$('btn-stop').addEventListener('click',stop);
+$('btn-share').addEventListener('click',()=>{
+  if(!lastReading)return;
+  const txt=`お経ジェネレータで「${lastReading}」をお経化🙏 #お経ジェネレータ`;
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(SHARE_URL)}`,'_blank','noopener,noreferrer');
+});
+})();
+</script>
+</body>
+</html>
