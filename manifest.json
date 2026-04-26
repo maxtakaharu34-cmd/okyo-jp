@@ -1,0 +1,18 @@
+{
+  "name": "お経ジェネレータ",
+  "short_name": "お経",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5a3e22",
+  "theme_color": "#5a3e22",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
